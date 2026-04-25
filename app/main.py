@@ -7,6 +7,7 @@ from app.config import settings
 
 from app.core.events import init_rabbitmq, close_rabbitmq
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
@@ -23,8 +24,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
 @app.get("/api/orders/health")
 async def health():
     return {"status": "ok", "service": settings.app_name}
+
 
 app.include_router(orders.router)

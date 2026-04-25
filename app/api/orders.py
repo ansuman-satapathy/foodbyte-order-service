@@ -25,18 +25,22 @@ async def _validate_and_price_items(
 
     async with httpx.AsyncClient(timeout=5.0) as client:
         try:
-            res_resp = await client.get(f"{settings.restaurant_service_url}/api/restaurants/{restaurant_id}")
+            res_resp = await client.get(
+                f"{settings.restaurant_service_url}/api/restaurants/{restaurant_id}"
+            )
             if res_resp.status_code == 404:
                 raise HTTPException(status_code=400, detail="Restaurant not found")
-            
+
             restaurant = res_resp.json()
             if not restaurant.get("is_open"):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Restaurant '{restaurant['name']}' is currently closed and not accepting orders."
+                    detail=f"Restaurant '{restaurant['name']}' is currently closed and not accepting orders.",
                 )
         except httpx.ConnectError:
-            raise HTTPException(status_code=503, detail="Restaurant service unavailable")
+            raise HTTPException(
+                status_code=503, detail="Restaurant service unavailable"
+            )
 
         for item in items:
             url = f"{settings.restaurant_service_url}/api/restaurants/{restaurant_id}/menu/{item.item_id}"
@@ -269,18 +273,26 @@ async def process_payment(
     user_id: str = Depends(get_current_user_id),
 ):
     pool = get_pool()
-    
+
     async with pool.acquire() as conn:
-        order_row = await conn.fetchrow("SELECT * FROM orders WHERE id = $1 AND user_id = $2", uuid.UUID(order_id), uuid.UUID(user_id))
+        order_row = await conn.fetchrow(
+            "SELECT * FROM orders WHERE id = $1 AND user_id = $2",
+            uuid.UUID(order_id),
+            uuid.UUID(user_id),
+        )
         if not order_row:
             raise HTTPException(status_code=404, detail="Order not found")
 
     async with httpx.AsyncClient(timeout=5.0) as client:
         try:
-            res_resp = await client.get(f"{settings.restaurant_service_url}/api/restaurants/{order_row['restaurant_id']}")
+            res_resp = await client.get(
+                f"{settings.restaurant_service_url}/api/restaurants/{order_row['restaurant_id']}"
+            )
             if res_resp.status_code == 200:
                 if not res_resp.json().get("is_open"):
-                    raise HTTPException(status_code=400, detail="Cannot pay: Kitchen is now closed.")
+                    raise HTTPException(
+                        status_code=400, detail="Cannot pay: Kitchen is now closed."
+                    )
         except Exception:
             pass
 
