@@ -1,17 +1,11 @@
-import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.db.database import init_db, close_db
-from app.core.events import init_rabbitmq, close_rabbitmq
 from app.api import orders
 from app.config import settings
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(levelname)s:     %(message)s",
-)
-logger = logging.getLogger(__name__)
 
+from app.core.events import init_rabbitmq, close_rabbitmq
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,9 +23,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(orders.router)
-
-
-@app.get("/health")
+@app.get("/api/orders/health")
 async def health():
     return {"status": "ok", "service": settings.app_name}
+
+app.include_router(orders.router)
